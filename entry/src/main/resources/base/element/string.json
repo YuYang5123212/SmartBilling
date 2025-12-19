@@ -6,11 +6,11 @@
     },
     {
       "name": "EntryAbility_desc",
-      "value": "description"
+      "value": "智慧账本助手-SmartBilling"
     },
     {
       "name": "EntryAbility_label",
-      "value": "label"
+      "value": "智账助手"
     }
   ]
 }

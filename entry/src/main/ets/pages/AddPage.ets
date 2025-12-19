@@ -3,8 +3,8 @@ import { promptAction } from '@kit.ArkUI';
 
 @Component
 export struct AddPage {
-  @Link listTrigger: number; // 成功后通过此变量通知首页刷新
-  @Link currentIndex: number; // 成功后跳转回首页
+  @Link listTrigger: number;
+  @Link currentIndex: number;
 
   @State amount: string = '';
   @State note: string = '';
@@ -16,7 +16,9 @@ export struct AddPage {
 
   async saveRecord() {
     if (!this.amount || parseFloat(this.amount) <= 0) {
-      promptAction.showToast({ message: '请输入有效金额' });
+      try {
+        promptAction.showToast({ message: '请输入有效金额' });
+      } catch (e) {}
       return;
     }
 
@@ -28,7 +30,9 @@ export struct AddPage {
       createTime: new Date().getTime()
     });
 
-    promptAction.showToast({ message: '记账成功' });
+    try {
+      promptAction.showToast({ message: '记账成功' });
+    } catch (e) {}
 
     // 重置表单
     this.amount = '';
@@ -98,7 +102,6 @@ export struct AddPage {
 
       Blank().layoutWeight(1)
 
-      // 键盘区（这里为了简单直接用按钮，实际APP通常用自定义数字键盘）
       Button('保 存', { type: ButtonType.Capsule })
         .width('90%')
         .height(50)

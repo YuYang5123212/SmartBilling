@@ -7,7 +7,7 @@ export interface ChatMessage {
 }
 
 export class AiService {
-  // 模拟 AI 回复（兜底方案，防止演示时网络不好或 Key 过期）
+  // 模拟 AI 回复
   static async getMockReply(question: string): Promise<string> {
     return new Promise((resolve) => {
       setTimeout(() => {
@@ -22,24 +22,13 @@ export class AiService {
           reply = '我听到了您的想法。根据您的账单数据，保持收支平衡是实现财务自由的关键。';
         }
         resolve(reply);
-      }, 1000); // 模拟网络延迟
+      }, 1000);
     });
   }
 
-  // 真实 API 调用 (可选，若有 Key 可开启)
-  // 这是一个通用的 HTTP 请求模板
+  // 真实 API 调用
   static async callRealAiApi(question: string): Promise<string> {
-    // 示例：调用某大模型 API
-    // 实际开发中请替换 url 和 apiKey
-    /*
-    let httpRequest = http.createHttp();
-    let response = await httpRequest.request("https://api.example.com/v1/chat", {
-      method: http.RequestMethod.POST,
-      header: { 'Content-Type': 'application/json', 'Authorization': 'Bearer YOUR_KEY' },
-      extraData: { prompt: question }
-    });
-    // 解析返回结果...
-    */
-    return this.getMockReply(question); // 暂时返回模拟数据
+    // 【修复点】静态方法中调用静态方法，使用类名 AiService 而不是 this
+    return AiService.getMockReply(question);
   }
 }

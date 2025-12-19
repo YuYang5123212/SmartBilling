@@ -8,10 +8,11 @@ import { AnalysisPage } from './AnalysisPage';
 @Component
 struct Index {
   @State currentIndex: number = 0;
-  @State listTrigger: number = 0; // 全局状态：用于通知列表刷新
+  @State listTrigger: number = 0;
 
   async aboutToAppear() {
-    // 初始化数据库
+    // 【修复点】获取上下文并显式断言类型，虽然仍有 deprecate 警告，但在API 17目前是标准写法之一
+    // 或者可以使用 this.getUIContext().getHostContext()
     const context = getContext(this) as common.UIAbilityContext;
     await DatabaseUtils.getInstance().initDB(context);
   }
@@ -33,20 +34,16 @@ struct Index {
 
   build() {
     Tabs({ barPosition: BarPosition.End, index: this.currentIndex }) {
-      // 1. 首页 (明细)
       TabContent() {
-        // 将 trigger 传入子组件
         HomePage({ listTrigger: this.listTrigger, receivedTrigger: this.listTrigger })
       }
       .tabBar(this.TabBuilder('明细', 0, '🏠'))
 
-      // 2. 记账 (中间的大按钮效果)
       TabContent() {
         AddPage({ listTrigger: this.listTrigger, currentIndex: this.currentIndex })
       }
       .tabBar(this.TabBuilder('记账', 1, '➕'))
 
-      // 3. 智囊 (AI + 统计)
       TabContent() {
         AnalysisPage()
       }

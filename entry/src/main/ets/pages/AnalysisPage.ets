@@ -10,7 +10,6 @@ export struct AnalysisPage {
   @State income: number = 0;
   @State expense: number = 0;
 
-  // 滚动控制器
   scroller: Scroller = new Scroller();
 
   async aboutToAppear() {
@@ -22,16 +21,13 @@ export struct AnalysisPage {
   async sendMessage() {
     if (this.inputText.trim() === '') return;
 
-    // 1. 添加用户消息
     const question = this.inputText;
     this.msgList.push({ isUser: true, content: question, time: new Date().getTime() });
     this.inputText = '';
     this.scroller.scrollEdge(Edge.Bottom);
 
-    // 2. 获取 AI 回复
     const reply = await AiService.getMockReply(question);
 
-    // 3. 添加 AI 消息
     this.msgList.push({ isUser: false, content: reply, time: new Date().getTime() });
     this.scroller.scrollEdge(Edge.Bottom);
   }
@@ -41,7 +37,6 @@ export struct AnalysisPage {
       // 简易图表区
       Column() {
         Text('收支概览').fontSize(16).fontWeight(FontWeight.Bold).width('100%').margin({ bottom: 10 })
-        // 简易条形图
         Row() {
           Text('收').fontColor('#999').fontSize(12).width(20)
           Row().height(10).width((this.income / (this.income + this.expense + 1)) * 200).backgroundColor('#2E7D32').borderRadius(5)
@@ -60,7 +55,6 @@ export struct AnalysisPage {
       .borderRadius(10)
       .margin({ top: 10, bottom: 10 })
 
-      // AI 对话区标题
       Text('AI 财务顾问')
         .fontSize(16)
         .fontWeight(FontWeight.Bold)
@@ -79,17 +73,19 @@ export struct AnalysisPage {
                   .backgroundColor('#1976D2')
                   .fontColor(Color.White)
                   .borderRadius({ topLeft: 10, bottomLeft: 10, bottomRight: 10 })
-                  .maxWidth('80%')
+                  // 【修复点】使用 constraintSize 替代 maxWidth
+                  .constraintSize({ maxWidth: '80%' })
               } else {
-                Image('https://img.freepik.com/free-vector/cute-robot-holding-phone-laptop-cartoon-vector-icon-illustration-science-technology-isolated_138676-4870.jpg') // 替换为本地资源或网络图
+                Image('https://img.freepik.com/free-vector/cute-robot-holding-phone-laptop-cartoon-vector-icon-illustration-science-technology-isolated_138676-4870.jpg')
                   .width(30).height(30).borderRadius(15).margin({ right: 10 })
-                  .backgroundColor('#EEE') // 占位
+                  .backgroundColor('#EEE')
                 Text(msg.content)
                   .padding(10)
                   .backgroundColor('#FFF')
                   .fontColor('#333')
                   .borderRadius({ topRight: 10, bottomLeft: 10, bottomRight: 10 })
-                  .maxWidth('80%')
+                  // 【修复点】使用 constraintSize 替代 maxWidth
+                  .constraintSize({ maxWidth: '80%' })
                 Blank()
               }
             }
@@ -104,7 +100,6 @@ export struct AnalysisPage {
       .borderRadius(10)
       .padding(10)
 
-      // 输入框
       Row() {
         TextInput({ text: this.inputText, placeholder: '问问 AI...' })
           .layoutWeight(1)

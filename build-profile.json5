@@ -1,6 +1,20 @@
 {
   "app": {
-    "signingConfigs": [],
+    "signingConfigs": [
+      {
+        "name": "default",
+        "type": "HarmonyOS",
+        "material": {
+          "certpath": "C:\\Users\\lenovo\\.ohos\\config\\default_SmartBilling_0sLc7Rw5ICIhOs78e7f1N2GFSm0KliE7UYnRrGeDjb4=.cer",
+          "keyAlias": "debugKey",
+          "keyPassword": "0000001A4A8C44765691677DC2C822F877A0E6704887C91B59FB4F6D843F28C35334AF20D9AC8E611624",
+          "profile": "C:\\Users\\lenovo\\.ohos\\config\\default_SmartBilling_0sLc7Rw5ICIhOs78e7f1N2GFSm0KliE7UYnRrGeDjb4=.p7b",
+          "signAlg": "SHA256withECDSA",
+          "storeFile": "C:\\Users\\lenovo\\.ohos\\config\\default_SmartBilling_0sLc7Rw5ICIhOs78e7f1N2GFSm0KliE7UYnRrGeDjb4=.p12",
+          "storePassword": "0000001AF08ACEDFAA4BA817157778D23C99B2019CBCF5758EE906A16F8E314D2879CFAA3E0062F5B8B4"
+        }
+      }
+    ],
     "products": [
       {
         "name": "default",
