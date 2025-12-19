@@ -1,116 +1,197 @@
-import { DatabaseUtils, AccountRecord } from '../model/DatabaseUtils';
+import { RecordItem, dbUtils } from '../model/DatabaseUtils';
 
 @Component
 export struct HomePage {
-  @Link listTrigger: number; // 用于触发列表刷新
-  @State records: AccountRecord[] = [];
-  @State totalIncome: number = 0;
-  @State totalExpense: number = 0;
+  // 关键修改：添加 @Watch('calculate')
+  // 意思是：当 records 发生变化时，自动调用 this.calculate()
+  @StorageLink('records') @Watch('calculate') records: RecordItem[] = [];
 
-  async aboutToAppear() {
-    this.refreshData();
+  @State income: number = 0;
+  @State expense: number = 0;
+  @State balance: number = 0;
+
+  aboutToAppear() {
+    this.calculate();
   }
 
-  // 监听触发器变化，刷新数据
-  @Watch('refreshData') @Link receivedTrigger: number;
+  calculate() {
+    // 判空处理，防止计算出错
+    if (!this.records || this.records.length === 0) {
+      this.income = 0;
+      this.expense = 0;
+      this.balance = 0;
+      return;
+    }
 
-  async refreshData() {
-    this.records = await DatabaseUtils.getInstance().queryAll();
-    this.calculateTotal();
-  }
+    this.income = this.records
+      .filter(r => r.type === 'income')
+      .reduce((sum, r) => sum + r.amount, 0);
 
-  calculateTotal() {
-    this.totalIncome = 0;
-    this.totalExpense = 0;
-    this.records.forEach(r => {
-      if (r.type === 1) this.totalIncome += r.amount;
-      else this.totalExpense += r.amount;
-    });
-  }
+    this.expense = this.records
+      .filter(r => r.type === 'expense')
+      .reduce((sum, r) => sum + r.amount, 0);
 
-  // 格式化时间
-  formatDate(timestamp: number): string {
-    const date = new Date(timestamp);
-    return `${date.getMonth() + 1}-${date.getDate()} ${date.getHours()}:${date.getMinutes().toString().padStart(2, '0')}`;
+    this.balance = this.income - this.expense;
   }
 
   build() {
     Column() {
-      // 顶部资产卡片
-      Column() {
-        Text('本月结余').fontColor(Color.White).fontSize(14).opacity(0.8)
-        Text((this.totalIncome - this.totalExpense).toFixed(2))
-          .fontColor(Color.White).fontSize(36).fontWeight(FontWeight.Bold).margin({ top: 5 })
+      // --- 1. 顶部资产卡片 ---
+      Stack({ alignContent: Alignment.TopStart }) {
+        // 背景部分
+        Image($r('app.media.app_icon'))
+          .width('100%')
+          .height('100%')
+          .objectFit(ImageFit.Cover)
+          .opacity(0) // 占位
 
-        Row() {
-          Column() {
-            Text('收入').fontColor(Color.White).fontSize(12).opacity(0.8)
-            Text(this.totalIncome.toFixed(2)).fontColor(Color.White).fontSize(16)
-          }.alignItems(HorizontalAlign.Start)
+        Column() {
+          Text('本月结余')
+            .fontColor(Color.White)
+            .opacity(0.9)
+            .fontSize(14)
+            .margin({ bottom: 8 })
 
-          Blank().width(40)
+          Text(`¥ ${this.balance.toFixed(2)}`)
+            .fontColor(Color.White)
+            .fontSize(36)
+            .fontWeight(FontWeight.Bold)
+            .margin({ bottom: 24 })
 
-          Column() {
-            Text('支出').fontColor(Color.White).fontSize(12).opacity(0.8)
-            Text(this.totalExpense.toFixed(2)).fontColor(Color.White).fontSize(16)
-          }.alignItems(HorizontalAlign.Start)
-        }
-        .margin({ top: 20 })
-        .width('100%')
-      }
-      .width('90%')
-      .height(160)
-      .backgroundColor('#1976D2') // 主题蓝
-      .borderRadius(20)
-      .margin({ top: 20 })
-      .padding(20)
-      .alignItems(HorizontalAlign.Start)
-      .shadow({ radius: 10, color: '#401976D2', offsetY: 5 })
-
-      // 交易列表
-      List() {
-        ForEach(this.records, (item: AccountRecord) => {
-          ListItem() {
-            Row() {
-              // 图标
-              Circle({ width: 40, height: 40 })
-                .fill(item.type === 1 ? '#E8F5E9' : '#FFEBEE')
-              Text(item.type === 1 ? '收' : '支')
-                .fontColor(item.type === 1 ? '#2E7D32' : '#C62828')
-                .fontSize(14)
-                .position({ x: 13, y: 10 }) // 简单定位
-
-              Column() {
-                Text(item.category).fontSize(16).fontColor('#333')
-                Text(item.note ? item.note : '无备注').fontSize(12).fontColor('#999').margin({ top: 4 })
-              }
-              .alignItems(HorizontalAlign.Start)
-              .margin({ left: 10 })
-              .layoutWeight(1)
-
-              Column() {
-                Text((item.type === 1 ? '+' : '-') + item.amount.toFixed(2))
-                  .fontSize(16)
-                  .fontWeight(FontWeight.Bold)
-                  .fontColor(item.type === 1 ? '#2E7D32' : '#C62828')
-                Text(this.formatDate(item.createTime)).fontSize(10).fontColor('#BBB').margin({ top: 4 })
-              }.alignItems(HorizontalAlign.End)
+          Row() {
+            Column() {
+              Text(this.income.toFixed(2))
+                .fontColor(Color.White)
+                .fontSize(18)
+                .fontWeight(FontWeight.Medium)
+              Text('本月收入')
+                .fontColor(Color.White)
+                .opacity(0.8)
+                .fontSize(12)
+                .margin({ top: 4 })
             }
-            .width('100%')
-            .padding({ left: 15, right: 15, top: 15, bottom: 15 })
-            .backgroundColor(Color.White)
-            .borderRadius(12)
-            .margin({ bottom: 10 })
+            .alignItems(HorizontalAlign.Start)
+            .layoutWeight(1)
+
+            Column() {
+              Text(this.expense.toFixed(2))
+                .fontColor(Color.White)
+                .fontSize(18)
+                .fontWeight(FontWeight.Medium)
+              Text('本月支出')
+                .fontColor(Color.White)
+                .opacity(0.8)
+                .fontSize(12)
+                .margin({ top: 4 })
+            }
+            .alignItems(HorizontalAlign.Start)
+            .layoutWeight(1)
           }
-        })
+          .width('100%')
+        }
+        .width('100%')
+        .padding(24)
+        .backgroundColor('#4A90E2') // 经典蓝
+        .borderRadius({ bottomLeft: 24, bottomRight: 24 })
+        .shadow({ radius: 10, color: '#204A90E2', offsetY: 5 })
       }
-      .width('90%')
-      .layoutWeight(1)
-      .margin({ top: 20 })
-      .scrollBar(BarState.Off)
+      .height(220)
+      .width('100%')
+      .margin({ bottom: 10 })
+
+      // --- 2. 交易明细列表 ---
+      Row() {
+        Text('近期明细')
+          .fontSize(18)
+          .fontWeight(FontWeight.Bold)
+          .fontColor('#333')
+      }
+      .width('100%')
+      .padding({ left: 16, bottom: 10 })
+
+      // 空状态处理：如果没有记录，显示提示
+      if (this.records.length === 0) {
+        Column() {
+          Text('还没有记账哦，点击右下角 + 号记一笔吧')
+            .fontSize(14)
+            .fontColor('#999')
+            .margin({ top: 50 })
+        }
+        .width('100%')
+      } else {
+        List({ space: 10 }) {
+          ForEach(this.records, (item: RecordItem) => {
+            ListItem() {
+              Row() {
+                // 左侧图标/分类
+                Column() {
+                  Text(item.category.substring(0, 1))
+                    .fontSize(16)
+                    .fontColor(Color.White)
+                    .fontWeight(FontWeight.Bold)
+                }
+                .width(40)
+                .height(40)
+                .borderRadius(20)
+                .backgroundColor(item.type === 'expense' ? '#FF6B6B' : '#4ECDC4')
+                .justifyContent(FlexAlign.Center)
+                .alignItems(HorizontalAlign.Center)
+                .margin({ right: 12 })
+
+                // 中间描述
+                Column() {
+                  Text(item.desc || item.category)
+                    .fontSize(16)
+                    .fontColor('#333')
+                    .fontWeight(FontWeight.Medium)
+                  Text(new Date(item.date).toLocaleDateString())
+                    .fontSize(12)
+                    .fontColor('#999')
+                    .margin({ top: 4 })
+                }
+                .alignItems(HorizontalAlign.Start)
+                .layoutWeight(1)
+
+                // 右侧金额
+                Text((item.type === 'expense' ? '-' : '+') + item.amount.toFixed(2))
+                  .fontSize(18)
+                  .fontWeight(FontWeight.Bold)
+                  .fontColor(item.type === 'expense' ? '#333' : '#E53935')
+              }
+              .width('100%')
+              .padding(16)
+              .backgroundColor(Color.White)
+              .borderRadius(12)
+              .shadow({ radius: 4, color: '#05000000', offsetY: 2 })
+            }
+            .swipeAction({ end: this.DeleteButton(item.id) })
+          }, (item: RecordItem) => item.id.toString())
+        }
+        .width('100%')
+        .layoutWeight(1)
+        .padding({ left: 16, right: 16, bottom: 100 }) // 底部留白
+      }
     }
-    .width('100%')
     .height('100%')
-    .backgroundColor('#F5F5F5')
+    .backgroundColor('#F7F8FA')
+  }
+
+  @Builder DeleteButton(id: number) {
+    Button() {
+      Text('删除')
+        .fontColor(Color.White)
+        .fontSize(14)
+        .fontWeight(FontWeight.Bold)
+    }
+    .backgroundColor('#FF3B30')
+    .width(60)
+    .height('90%')
+    .margin({ left: 10 })
+    .borderRadius(10)
+    .onClick(() => {
+      dbUtils.deleteRecord(id);
+      // 注意：这里不需要手动 call calculate 了，因为 deleteRecord 会更新 AppStorage，
+      // 进而触发上面的 @Watch('calculate')
+    })
   }
 }

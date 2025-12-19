@@ -1,34 +1,69 @@
 import { http } from '@kit.NetworkKit';
+import { SECRET_CONFIG } from './Secret';
 
-export interface ChatMessage {
-  isUser: boolean;
-  content: string;
-  time: number;
+// 1. 定义豆包 API 返回的数据结构
+interface DoubaoResponse {
+  choices: DoubaoChoice[];
 }
 
-export class AiService {
-  // 模拟 AI 回复
-  static async getMockReply(question: string): Promise<string> {
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        let reply = '';
-        if (question.includes('吃') || question.includes('饭')) {
-          reply = '民以食为天，但也要注意恩格尔系数哦！建议查看本月餐饮支出。';
-        } else if (question.includes('省钱') || question.includes('建议')) {
-          reply = '理财的第一步是记账。建议您坚持记录每一笔开销，并减少不必要的奶茶和外卖消费。';
-        } else if (question.includes('你好')) {
-          reply = '你好！我是你的智能记账助手，有什么可以帮你的吗？';
-        } else {
-          reply = '我听到了您的想法。根据您的账单数据，保持收支平衡是实现财务自由的关键。';
-        }
-        resolve(reply);
-      }, 1000);
-    });
-  }
+interface DoubaoChoice {
+  message: DoubaoMessage;
+}
 
-  // 真实 API 调用
-  static async callRealAiApi(question: string): Promise<string> {
-    // 【修复点】静态方法中调用静态方法，使用类名 AiService 而不是 this
-    return AiService.getMockReply(question);
+interface DoubaoMessage {
+  content: string;
+}
+
+const API_URL = 'https://ark.cn-beijing.volces.com/api/v3/chat/completions';
+
+export class AiService {
+  static async chatToAI(userMessage: string): Promise<string> {
+    const req = http.createHttp();
+
+    // ... (中间配置 Key 的代码保持不变) ...
+    const apiKey = SECRET_CONFIG.apiKey;
+    const modelId = SECRET_CONFIG.modelId;
+
+    if (!apiKey) return "配置错误";
+
+    try {
+      const response = await req.request(API_URL, {
+        method: http.RequestMethod.POST,
+        header: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${apiKey}`
+        },
+        extraData: {
+          "model": modelId,
+          "messages": [
+            { "role": "system", "content": "你是一个专业的记账理财助手..." },
+            { "role": "user", "content": userMessage }
+          ],
+          "stream": false
+        },
+        readTimeout: 60000,
+        connectTimeout: 60000
+      });
+
+      if (response.responseCode === 200) {
+        // 2. 修复报错：显式指定类型，避免 any
+        // ArkTS 中 JSON.parse 需要断言为具体类型
+        const result = JSON.parse(response.result as string) as DoubaoResponse;
+
+        // 安全访问属性（使用可选链 ?.）
+        if (result.choices && result.choices.length > 0) {
+          return result.choices[0].message.content;
+        }
+        return "AI 没有返回有效内容。";
+      } else {
+        return `请求失败，状态码: ${response.responseCode}`;
+      }
+    } catch (error) {
+      // 3. 错误日志必须转为字符串，不能直接传 error 对象
+      console.error('AI Request Error:', JSON.stringify(error));
+      return "网络连接异常，请检查网络设置。";
+    } finally {
+      req.destroy();
+    }
   }
 }

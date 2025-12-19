@@ -1,5 +1,5 @@
 import { common } from '@kit.AbilityKit';
-import { DatabaseUtils } from '../model/DatabaseUtils';
+import { dbUtils } from '../model/DatabaseUtils';
 import { HomePage } from './HomePage';
 import { AddPage } from './AddPage';
 import { AnalysisPage } from './AnalysisPage';
@@ -7,52 +7,78 @@ import { AnalysisPage } from './AnalysisPage';
 @Entry
 @Component
 struct Index {
-  @State currentIndex: number = 0;
-  @State listTrigger: number = 0;
+  @Provide('pageStack') pageStack: NavPathStack = new NavPathStack();
 
   async aboutToAppear() {
-    // 【修复点】获取上下文并显式断言类型，虽然仍有 deprecate 警告，但在API 17目前是标准写法之一
-    // 或者可以使用 this.getUIContext().getHostContext()
-    const context = getContext(this) as common.UIAbilityContext;
-    await DatabaseUtils.getInstance().initDB(context);
+    const context = this.getUIContext().getHostContext() as common.UIAbilityContext;
+    await dbUtils.init(context);
   }
 
-  @Builder TabBuilder(title: string, index: number, icon: string) {
-    Column() {
-      Text(icon)
-        .fontSize(24)
-        .fontColor(this.currentIndex === index ? '#1976D2' : '#999')
-        .margin({ bottom: 4 })
-      Text(title)
-        .fontColor(this.currentIndex === index ? '#1976D2' : '#999')
-        .fontSize(10)
+  @Builder
+  PageMap(name: string) {
+    if (name === 'AddPage') {
+      AddPage()
+    } else if (name === 'AnalysisPage') {
+      AnalysisPage()
     }
-    .width('100%')
-    .height(50)
-    .justifyContent(FlexAlign.Center)
+  }
+
+  @Builder
+  FloatingButtons() {
+    Column({ space: 20 }) { // 增加间距
+      // 智囊按钮 (AI)
+      Button({ type: ButtonType.Circle, stateEffect: true }) {
+        // 使用 Image 组件并设置为 cover 填充
+        Image($r('app.media.SB'))
+          .width('100%')
+          .height('100%')
+          .objectFit(ImageFit.Cover) // 关键：铺满按钮
+      }
+      .width(60) // 调整大小与下方加号接近
+      .height(60)
+      .backgroundColor(Color.White) // 背景设为白，防止透色
+      .shadow({ radius: 8, color: '#40000000', offsetY: 4 })
+      .onClick(() => {
+        this.pageStack.pushPath({ name: 'AnalysisPage' });
+      })
+
+      // 记账按钮 (+)
+      Button({ type: ButtonType.Circle, stateEffect: true }) {
+        Text('+')
+          .fontSize(36)
+          .fontColor(Color.White)
+          .fontWeight(FontWeight.Lighter)
+          .margin({ bottom: 4 }) // 微调加号位置
+      }
+      .width(64)
+      .height(64)
+      .backgroundColor('#111111')
+      .shadow({ radius: 8, color: '#40000000', offsetY: 4 })
+      .onClick(() => {
+        this.pageStack.pushPath({ name: 'AddPage' });
+      })
+    }
+    .alignItems(HorizontalAlign.Center)
+    .padding({ right: 24, bottom: 48 })
   }
 
   build() {
-    Tabs({ barPosition: BarPosition.End, index: this.currentIndex }) {
-      TabContent() {
-        HomePage({ listTrigger: this.listTrigger, receivedTrigger: this.listTrigger })
-      }
-      .tabBar(this.TabBuilder('明细', 0, '🏠'))
+    Navigation(this.pageStack) {
+      Stack({ alignContent: Alignment.BottomEnd }) {
+        // 主页内容
+        HomePage()
+          .width('100%')
+          .height('100%')
 
-      TabContent() {
-        AddPage({ listTrigger: this.listTrigger, currentIndex: this.currentIndex })
+        // 悬浮按钮
+        this.FloatingButtons()
       }
-      .tabBar(this.TabBuilder('记账', 1, '➕'))
-
-      TabContent() {
-        AnalysisPage()
-      }
-      .tabBar(this.TabBuilder('智囊', 2, '🤖'))
+      .height('100%')
+      .width('100%')
+      .backgroundColor('#F5F5F5')
     }
-    .barHeight(60)
-    .backgroundColor(Color.White)
-    .onChange((index) => {
-      this.currentIndex = index;
-    })
+    .mode(NavigationMode.Stack)
+    .navDestination(this.PageMap)
+    .hideTitleBar(true)
   }
 }

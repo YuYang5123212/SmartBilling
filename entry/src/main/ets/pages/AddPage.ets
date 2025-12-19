@@ -1,116 +1,75 @@
-import { DatabaseUtils } from '../model/DatabaseUtils';
-import { promptAction } from '@kit.ArkUI';
+import { dbUtils } from '../model/DatabaseUtils';
 
 @Component
 export struct AddPage {
-  @Link listTrigger: number;
-  @Link currentIndex: number;
-
+  @Consume('pageStack') pageStack: NavPathStack;
+  @State type: 'expense' | 'income' = 'expense';
   @State amount: string = '';
-  @State note: string = '';
-  @State type: number = 0; // 0支出, 1收入
-  @State selectedCategory: string = '餐饮';
-
-  private categoriesOut = ['餐饮', '交通', '购物', '娱乐', '居住', '医疗'];
-  private categoriesIn = ['工资', '奖金', '兼职', '理财'];
-
-  async saveRecord() {
-    if (!this.amount || parseFloat(this.amount) <= 0) {
-      try {
-        promptAction.showToast({ message: '请输入有效金额' });
-      } catch (e) {}
-      return;
-    }
-
-    await DatabaseUtils.getInstance().insertRecord({
-      amount: parseFloat(this.amount),
-      type: this.type,
-      category: this.selectedCategory,
-      note: this.note,
-      createTime: new Date().getTime()
-    });
-
-    try {
-      promptAction.showToast({ message: '记账成功' });
-    } catch (e) {}
-
-    // 重置表单
-    this.amount = '';
-    this.note = '';
-
-    // 触发刷新并跳转
-    this.listTrigger = new Date().getTime();
-    this.currentIndex = 0;
-  }
+  @State desc: string = '';
 
   build() {
-    Column() {
-      // 顶部切换
-      Row() {
-        Text('支出')
-          .fontSize(18)
-          .fontWeight(this.type === 0 ? FontWeight.Bold : FontWeight.Normal)
-          .fontColor(this.type === 0 ? '#1976D2' : '#999')
-          .onClick(() => { this.type = 0; this.selectedCategory = this.categoriesOut[0]; })
+    NavDestination() {
+      Column() {
+        // 类型切换
+        Row() {
+          this.TypeBtn('支出', 'expense')
+          this.TypeBtn('收入', 'income')
+        }
+        .width('100%')
+        .justifyContent(FlexAlign.Center)
+        .margin({ top: 30, bottom: 30 })
 
-        Blank().width(40)
+        // 简约输入
+        Text('金额').fontSize(14).fontColor('#999').width('100%')
+        TextInput({ text: this.amount, placeholder: '0.00' })
+          .type(InputType.Number)
+          .fontSize(32)
+          .fontWeight(FontWeight.Bold)
+          .backgroundColor(Color.Transparent)
+          .padding({ left: 0 })
+          .margin({ bottom: 20 })
+          .onChange(v => this.amount = v)
 
-        Text('收入')
-          .fontSize(18)
-          .fontWeight(this.type === 1 ? FontWeight.Bold : FontWeight.Normal)
-          .fontColor(this.type === 1 ? '#1976D2' : '#999')
-          .onClick(() => { this.type = 1; this.selectedCategory = this.categoriesIn[0]; })
+        Divider().color('#eee')
+
+        Text('备注').fontSize(14).fontColor('#999').width('100%').margin({ top: 20 })
+        TextInput({ text: this.desc, placeholder: '吃喝玩乐...' })
+          .backgroundColor(Color.Transparent)
+          .padding({ left: 0 })
+          .margin({ bottom: 40 })
+          .onChange(v => this.desc = v)
+
+        Button('完成', { type: ButtonType.Capsule })
+          .width('100%')
+          .height(50)
+          .backgroundColor('#111')
+          .onClick(() => {
+            const val = parseFloat(this.amount);
+            if (!val) return;
+            dbUtils.addRecord({
+              id: Date.now(), type: this.type, amount: val,
+              category: this.type === 'expense' ? '支出' : '收入',
+              desc: this.desc || (this.type === 'expense' ? '一般支出' : '一般收入'),
+              date: Date.now()
+            });
+            this.pageStack.pop();
+          })
       }
-      .margin({ top: 30, bottom: 20 })
-
-      // 金额输入
-      TextInput({ placeholder: '0.00', text: this.amount })
-        .type(InputType.Number)
-        .fontSize(40)
-        .fontColor('#333')
-        .caretColor('#1976D2')
-        .textAlign(TextAlign.Center)
-        .backgroundColor(Color.Transparent)
-        .onChange((val) => this.amount = val)
-        .margin({ bottom: 30 })
-
-      // 分类选择
-      Text('选择分类').fontSize(14).fontColor('#999').width('90%').margin({ bottom: 10 })
-
-      Flex({ wrap: FlexWrap.Wrap, justifyContent: FlexAlign.Start }) {
-        ForEach(this.type === 0 ? this.categoriesOut : this.categoriesIn, (item: string) => {
-          Text(item)
-            .fontSize(14)
-            .fontColor(this.selectedCategory === item ? Color.White : '#666')
-            .backgroundColor(this.selectedCategory === item ? '#1976D2' : '#F0F0F0')
-            .padding({ top: 8, bottom: 8, left: 16, right: 16 })
-            .borderRadius(20)
-            .margin({ right: 10, bottom: 10 })
-            .onClick(() => this.selectedCategory = item)
-        })
-      }
-      .width('90%')
-      .margin({ bottom: 20 })
-
-      // 备注
-      TextInput({ placeholder: '添加备注...', text: this.note })
-        .width('90%')
-        .height(50)
-        .backgroundColor('#F5F5F5')
-        .borderRadius(10)
-        .onChange((val) => this.note = val)
-
-      Blank().layoutWeight(1)
-
-      Button('保 存', { type: ButtonType.Capsule })
-        .width('90%')
-        .height(50)
-        .backgroundColor('#1976D2')
-        .margin({ bottom: 30 })
-        .onClick(() => this.saveRecord())
+      .padding(24)
+      .height('100%')
+      .alignItems(HorizontalAlign.Start)
     }
-    .width('100%')
-    .height('100%')
-    .backgroundColor(Color.White)
+    .title('记一笔')
+  }
+
+  @Builder TypeBtn(text: string, val: 'expense' | 'income') {
+    Text(text)
+      .fontSize(16)
+      .fontWeight(this.type === val ? FontWeight.Bold : FontWeight.Normal)
+      .fontColor(this.type === val ? '#111' : '#999')
+      .padding({ left: 20, right: 20, top: 10, bottom: 10 })
+      .backgroundColor(this.type === val ? '#F0F0F0' : Color.Transparent)
+      .borderRadius(20)
+      .onClick(() => this.type = val)
   }
 }

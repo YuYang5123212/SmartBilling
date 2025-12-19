@@ -1,124 +1,110 @@
-import { relationalStore } from '@kit.ArkData';
+import { preferences } from '@kit.ArkData';
 import { common } from '@kit.AbilityKit';
-import { BusinessError } from '@kit.BasicServicesKit';
 
-// 定义账单数据结构
-export interface AccountRecord {
-  id?: number;
+export interface RecordItem {
+  id: number;
+  type: 'income' | 'expense';
   amount: number;
-  type: number; // 0: 支出, 1: 收入
   category: string;
-  note: string;
-  createTime: number;
+  desc: string;
+  date: number;
 }
 
-// 【修复点1】定义统计结果接口，ArkTS禁止在返回值中使用匿名对象类型
-export interface StatsResult {
-  income: number;
-  expense: number;
+// 新增：聊天记录结构
+export interface ChatMessage {
+  id: number;
+  role: 'user' | 'ai';
+  content: string;
+  timestamp: number;
 }
 
-export class DatabaseUtils {
-  private static instance: DatabaseUtils;
-  private rdbStore: relationalStore.RdbStore | null = null;
-  private tableName: string = 'ACCOUNT_TABLE';
+class DatabaseUtils {
+  private pref: preferences.Preferences | null = null;
 
-  // 单例模式
-  public static getInstance(): DatabaseUtils {
-    if (!DatabaseUtils.instance) {
-      DatabaseUtils.instance = new DatabaseUtils();
-    }
-    return DatabaseUtils.instance;
-  }
-
-  // 初始化数据库
-  async initDB(context: common.UIAbilityContext) {
-    const config: relationalStore.StoreConfig = {
-      name: 'SmartAccountant.db',
-      securityLevel: relationalStore.SecurityLevel.S1
-    };
-
-    const sql = `CREATE TABLE IF NOT EXISTS ${this.tableName} (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      amount REAL,
-      type INTEGER,
-      category TEXT,
-      note TEXT,
-      createTime INTEGER
-    )`;
-
+  async init(context: common.UIAbilityContext) {
     try {
-      this.rdbStore = await relationalStore.getRdbStore(context, config);
-      await this.rdbStore.executeSql(sql);
-      console.info('Database initialized successfully');
+      this.pref = await preferences.getPreferences(context, 'SmartBillingStore');
+
+      // 加载记账记录
+      const records = await this.getAllRecords();
+      AppStorage.setOrCreate('records', records);
+
+      // 加载聊天历史
+      const chatHistory = await this.getChatHistory();
+      AppStorage.setOrCreate('chatHistory', chatHistory);
+
     } catch (err) {
-      console.error(`Init DB failed: ${JSON.stringify(err)}`);
+      console.error('Init Error:', JSON.stringify(err));
     }
   }
 
-  // 插入数据
-  async insertRecord(record: AccountRecord): Promise<number> {
-    if (!this.rdbStore) return -1;
-    const valueBucket: relationalStore.ValuesBucket = {
-      amount: record.amount,
-      type: record.type,
-      category: record.category,
-      note: record.note,
-      createTime: record.createTime
-    };
-    // 【修复点2】添加 try-catch 处理异常
+  // --- 记账记录相关 (保持原样) ---
+  async getAllRecords(): Promise<RecordItem[]> {
+    if (!this.pref) return [];
     try {
-      return await this.rdbStore.insert(this.tableName, valueBucket);
+      const jsonStr = await this.pref.get('records', '[]') as string;
+      return JSON.parse(jsonStr) as RecordItem[];
+    } catch (err) { return []; }
+  }
+
+  async addRecord(record: RecordItem) {
+    if (!this.pref) return;
+    try {
+      const records = await this.getAllRecords();
+      records.unshift(record);
+      await this.saveRecords(records);
+    } catch (err) {}
+  }
+
+  async deleteRecord(id: number) {
+    if (!this.pref) return;
+    try {
+      let records = await this.getAllRecords();
+      records = records.filter(item => item.id !== id);
+      await this.saveRecords(records);
+    } catch (err) {}
+  }
+
+  private async saveRecords(records: RecordItem[]) {
+    if (!this.pref) return;
+    await this.pref.put('records', JSON.stringify(records));
+    await this.pref.flush();
+    AppStorage.setOrCreate('records', records);
+  }
+
+  // --- 新增：聊天记录相关 ---
+  async getChatHistory(): Promise<ChatMessage[]> {
+    if (!this.pref) return [];
+    try {
+      const jsonStr = await this.pref.get('chat_history', '[]') as string;
+      return JSON.parse(jsonStr) as ChatMessage[];
+    } catch (err) { return []; }
+  }
+
+  async addChatMessage(msg: ChatMessage) {
+    if (!this.pref) return;
+    try {
+      const history = await this.getChatHistory();
+      history.push(msg); // 聊天记录是追加模式
+      await this.pref.put('chat_history', JSON.stringify(history));
+      await this.pref.flush();
+      AppStorage.setOrCreate('chatHistory', history);
     } catch (err) {
-      console.error(`Insert failed: ${JSON.stringify(err)}`);
-      return -1;
+      console.error('Save Chat Error:', JSON.stringify(err));
     }
   }
 
-  // 查询所有数据
-  async queryAll(): Promise<AccountRecord[]> {
-    if (!this.rdbStore) return [];
-    let predicates = new relationalStore.RdbPredicates(this.tableName);
-    predicates.orderByDesc('createTime');
-
-    try {
-      let resultSet = await this.rdbStore.query(predicates);
-      let result: AccountRecord[] = [];
-
-      while (resultSet.goToNextRow()) {
-        result.push({
-          id: resultSet.getLong(resultSet.getColumnIndex('id')),
-          amount: resultSet.getDouble(resultSet.getColumnIndex('amount')),
-          type: resultSet.getLong(resultSet.getColumnIndex('type')),
-          category: resultSet.getString(resultSet.getColumnIndex('category')),
-          note: resultSet.getString(resultSet.getColumnIndex('note')),
-          createTime: resultSet.getLong(resultSet.getColumnIndex('createTime'))
-        });
-      }
-      resultSet.close();
-      return result;
+  // 清空聊天记录
+  async clearChatHistory() {
+    if (!this.pref) return;
+    try { // 添加 try-catch 修复报错
+      await this.pref.put('chat_history', '[]');
+      await this.pref.flush();
+      AppStorage.setOrCreate('chatHistory', []);
     } catch (err) {
-      console.error(`Query failed: ${JSON.stringify(err)}`);
-      return [];
-    }
-  }
-
-  // 统计数据
-  // 【修复点3】返回类型改为显式的接口 StatsResult
-  async getStatistics(): Promise<StatsResult> {
-    try {
-      let records = await this.queryAll();
-      let income = 0;
-      let expense = 0;
-      records.forEach(r => {
-        if (r.type === 1) income += r.amount;
-        else expense += r.amount;
-      });
-      // 【修复点4】返回符合接口的对象
-      let res: StatsResult = { income: income, expense: expense };
-      return res;
-    } catch (e) {
-      return { income: 0, expense: 0 };
+      console.error('Clear History Error:', JSON.stringify(err));
     }
   }
 }
+
+export const dbUtils = new DatabaseUtils();
