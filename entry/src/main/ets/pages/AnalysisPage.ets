@@ -38,7 +38,7 @@ export struct AnalysisPage {
     let fullPrompt = "";
     if (isSystemAnalysis) {
       // 如果是点击了分析按钮，直接构造完整指令
-      fullPrompt = `请根据以下数据分析我的财务状况：总收入${totalInc}元，总支出${totalExp}元。近期消费：${recentRecords}。请给出简短、幽默的理财建议。使用Markdown格式（**加粗**重点）。`;
+      fullPrompt = `请根据以下数据分析我的财务状况：总收入${totalInc}元，总支出${totalExp}元。近期消费：${recentRecords}。请给出简短、幽默的理财建议。使用Markdown格式。`;
     } else {
       // 如果是普通对话，把数据作为背景信息附带在最后
       fullPrompt = `(当前用户数据背景：总收入${totalInc}，总支出${totalExp}，近期：${recentRecords})。用户提问：${text}`;
@@ -85,12 +85,20 @@ export struct AnalysisPage {
             this.pageStack.pop();
           })
 
-          Text('智囊助手')
-            .fontSize(20)
-            .fontWeight(FontWeight.Bold)
-            .layoutWeight(1)
-            .textAlign(TextAlign.Center)
-            .margin({ right: 40 }) // 平衡左边按钮的宽度，让标题居中
+          Column(){
+            Text('智账助手')
+              .fontSize(20)
+              .fontWeight(FontWeight.Bold)
+              .textAlign(TextAlign.Center)
+
+            Text('Smart Billing')
+              .fontSize(20)
+              .fontColor(Color.Gray)
+              .fontWeight(FontWeight.Bold)
+              .textAlign(TextAlign.Center)
+          }
+          .layoutWeight(1)
+          .margin({ right: 40 }) // 平衡左边按钮的宽度，让标题居中
         }
         .width('100%')
         .padding({ top: 10, bottom: 10, left: 10, right: 10 })
@@ -195,10 +203,22 @@ struct MarkdownText {
     Column({ space: 6 }) {
       ForEach(this.content.split('\n'), (line: string) => {
         if (line.trim().length > 0) {
-          // 处理标题 (###)
+          // 处理标题
           if (line.trim().startsWith('###')) {
             Text(line.replace(/#+/g, '').trim())
               .fontSize(17)
+              .fontWeight(FontWeight.Bold)
+              .fontColor('#111')
+          }
+          else if (line.trim().startsWith('##')) {
+            Text(line.replace(/#+/g, '').trim())
+              .fontSize(18)
+              .fontWeight(FontWeight.Bold)
+              .fontColor('#111')
+          }
+          else if (line.trim().startsWith('#')) {
+            Text(line.replace(/#+/g, '').trim())
+              .fontSize(19)
               .fontWeight(FontWeight.Bold)
               .fontColor('#111')
           }
