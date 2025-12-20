@@ -45,14 +45,14 @@ struct Index {
       // 记账按钮 (+)
       Button({ type: ButtonType.Circle, stateEffect: true }) {
         Text('+')
-          .fontSize(36)
+          .fontSize(40)
           .fontColor(Color.White)
           .fontWeight(FontWeight.Lighter)
           .margin({ bottom: 4 }) // 微调加号位置
       }
       .width(64)
       .height(64)
-      .backgroundColor('#111111')
+      .backgroundColor('#4A90E2')
       .shadow({ radius: 8, color: '#40000000', offsetY: 4 })
       .onClick(() => {
         this.pageStack.pushPath({ name: 'AddPage' });

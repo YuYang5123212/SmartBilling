@@ -105,6 +105,24 @@ class DatabaseUtils {
       console.error('Clear History Error:', JSON.stringify(err));
     }
   }
+
+  // --- 新增：更新单条聊天记录 (用于重试或修正内容) ---
+  async updateChatMessage(msg: ChatMessage) {
+    if (!this.pref) return;
+    try {
+      let history = await this.getChatHistory();
+      // 找到对应 ID 的消息并替换
+      const index = history.findIndex(item => item.id === msg.id);
+      if (index !== -1) {
+        history[index] = msg;
+        await this.pref.put('chat_history', JSON.stringify(history));
+        await this.pref.flush();
+        AppStorage.setOrCreate('chatHistory', history);
+      }
+    } catch (err) {
+      console.error('Update Chat Error:', JSON.stringify(err));
+    }
+  }
 }
 
 export const dbUtils = new DatabaseUtils();

@@ -70,8 +70,7 @@ export struct HomePage {
                 .fontSize(12)
                 .margin({ top: 4 })
             }
-            .alignItems(HorizontalAlign.Start)
-            .layoutWeight(1)
+            .alignItems(HorizontalAlign.Center)
 
             Column() {
               Text(this.expense.toFixed(2))
@@ -84,10 +83,10 @@ export struct HomePage {
                 .fontSize(12)
                 .margin({ top: 4 })
             }
-            .alignItems(HorizontalAlign.Start)
-            .layoutWeight(1)
+            .alignItems(HorizontalAlign.Center)
           }
           .width('100%')
+          .justifyContent(FlexAlign.SpaceEvenly) // 关键：均匀分布，实现 1/3 和 2/3 视觉效果
         }
         .width('100%')
         .padding(24)

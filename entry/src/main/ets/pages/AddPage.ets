@@ -21,21 +21,26 @@ export struct AddPage {
 
         // 简约输入
         Text('金额').fontSize(14).fontColor('#999').width('100%')
+
         TextInput({ text: this.amount, placeholder: '0.00' })
           .type(InputType.Number)
           .fontSize(32)
           .fontWeight(FontWeight.Bold)
           .backgroundColor(Color.Transparent)
-          .padding({ left: 0 })
+          // 修复：给左右增加内边距，防止光标贴在屏幕最左边
+          .padding({ left: 16, right: 16, top: 10, bottom: 10 })
           .margin({ bottom: 20 })
           .onChange(v => this.amount = v)
+          // 修复：确保文字水平居左（默认）或居中，视你喜好，这里保持默认
+          .width('100%')
 
         Divider().color('#eee')
 
         Text('备注').fontSize(14).fontColor('#999').width('100%').margin({ top: 20 })
         TextInput({ text: this.desc, placeholder: '吃喝玩乐...' })
           .backgroundColor(Color.Transparent)
-          .padding({ left: 0 })
+          // 修复：备注框也同步增加内边距
+          .padding({ left: 16, right: 16 })
           .margin({ bottom: 40 })
           .onChange(v => this.desc = v)
 
