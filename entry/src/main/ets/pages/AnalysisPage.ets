@@ -102,12 +102,20 @@ export struct AnalysisPage {
           .width(40).height(40)
           .onClick(() => this.pageStack.pop())
 
-          Text('智囊助手')
-            .fontSize(20)
-            .fontWeight(FontWeight.Bold)
-            .layoutWeight(1)
-            .textAlign(TextAlign.Center)
-            .margin({ right: 40 })
+          Column(){
+            Text('智账助手')
+              .fontSize(20)
+              .fontWeight(FontWeight.Bold)
+              .textAlign(TextAlign.Center)
+
+            Text('Smart Billing')
+              .fontSize(16)
+              .fontColor(Color.Gray)
+              .fontWeight(FontWeight.Bold)
+              .textAlign(TextAlign.Center)
+          }
+          .layoutWeight(1)
+          .margin({ right: 40 })
         }
         .width('100%')
         .padding(10)
